@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>减脂打卡助手</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --border: #e5e7eb;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #eff6ff 0%, var(--bg) 30%);
+      color: var(--text);
+      padding: 14px 12px 24px;
+    }
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 16px; }
+    h3 { font-size: 14px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .input, textarea, select, button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    button {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; }
+    button.light { background: #eef2ff; color: #1e40af; border: 1px solid #c7d2fe; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .meal-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .meal-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      background: #fcfdff;
+    }
+    .preview {
+      margin-top: 8px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px dashed #cbd5e1;
+      max-height: 170px;
+      object-fit: cover;
+      background: #f8fafc;
+      display: none;
+    }
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kpi .box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+    .value { font-size: 18px; font-weight: 700; }
+    .status {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 14px;
+    }
+    .status.ok { color: #14532d; background: #dcfce7; border-color: #86efac; }
+    .status.warn { color: #78350f; background: #fef3c7; border-color: #fcd34d; }
+    .status.bad { color: #7f1d1d; background: #fee2e2; border-color: #fca5a5; }
+    .tiny { font-size: 11px; color: var(--muted); }
+    .hidden-input { display: none; }
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      background: #fff;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    .coach-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      border: 1px solid #c7d2fe;
+      background: #eef2ff;
+      color: #1e40af;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    @media (max-width: 520px) {
+      .row, .actions, .kpi { grid-template-columns: 1fr; }
+      h1 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card">
+      <div class="topbar">
+        <div>
+          <h1>减脂打卡助手</h1>
+          <div class="muted">手机友好 • 拍照/上传/文字记录 • AI 估算热量与建议</div>
+        </div>
+        <button id="saveAllBtn">今日一键打卡</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label>
+          日期（自动）
+          <input class="input" type="date" id="recordDate" />
+        </label>
+        <label>
+          今日基础消耗 TDEE（kcal）
+          <input class="input" type="number" id="tdeeInput" min="1000" max="5000" value="1900" />
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label>
+          体重（kg，用于运动估算）
+          <input class="input" type="number" id="weightInput" min="30" max="200" value="65" />
+        </label>
+        <label>
+          日常活动水平（用于自动估算TDEE）
+          <select class="input" id="activityLevelInput">
+            <option value="sedentary">久坐办公</option>
+            <option value="light">轻量活动</option>
+            <option value="moderate" selected>中等活动</option>
+            <option value="active">高活动</option>
+            <option value="very_active">高强度活动</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label>
+          目标缺口（kcal）
+          <input class="input" type="number" id="goalDeficitInput" min="100" max="1200" value="500" />
+        </label>
+        <div>
+          <button class="secondary" id="autoTdeeBtn" type="button">按体重自动估算今日TDEE</button>
+          <div class="tiny" id="autoTdeeText" style="margin-top:6px;">系统会自动根据体重+活动水平给出估算值。</div>
+        </div>
+      </div>
+      <p class="tiny">提示：AI 在本地浏览器运行，首次加载模型会稍慢。</p>
+    </section>
+
+    <section class="card">
+      <h2>模块 1：运动记录（文字 + 图片）</h2>
+      <div class="row">
+        <label>
+          运动描述（可选）
+          <textarea id="exerciseText" placeholder="例：慢跑 40 分钟，力量训练 20 分钟"></textarea>
+        </label>
+        <div>
+          <label>
+            运动时长（分钟）
+            <input class="input" type="number" id="exerciseMinutes" min="0" max="500" value="30" />
+          </label>
+          <div class="actions">
+            <button class="light" data-cam-btn="exercise">拍照按钮</button>
+            <button class="secondary" data-upload-btn="exercise">提供照片按钮</button>
+          </div>
+          <input class="hidden-input" id="exerciseCameraInput" type="file" accept="image/*" capture="environment" />
+          <input class="hidden-input" id="exerciseUploadInput" type="file" accept="image/*" />
+        </div>
+      </div>
+      <img id="exercisePreview" class="preview" alt="运动图片预览" />
+      <div id="exerciseAiText" class="muted" style="margin-top:8px;">运动AI：待识别</div>
+    </section>
+
+    <section class="card">
+      <h2>模块 2：饮食记录（早餐 / 午餐 / 晚餐）</h2>
+      <div class="meal-grid" id="mealGrid"></div>
+      <p class="tiny">每餐可选择文字提交，也可拍照/上传照片提交。</p>
+    </section>
+
+    <section class="card">
+      <h2>模块 3：每日热量缺口评估</h2>
+      <div class="kpi">
+        <div class="box">
+          <div class="tiny">总摄入</div>
+          <div class="value" id="intakeValue">0</div>
+          <div class="tiny">kcal</div>
+        </div>
+        <div class="box">
+          <div class="tiny">运动消耗</div>
+          <div class="value" id="exerciseValue">0</div>
+          <div class="tiny">kcal</div>
+        </div>
+        <div class="box">
+          <div class="tiny">热量缺口</div>
+          <div class="value" id="deficitValue">0</div>
+          <div class="tiny">kcal</div>
+        </div>
+      </div>
+      <div id="deficitStatus" class="status warn">等待数据中...</div>
+    </section>
+
+    <section class="card">
+      <h2>AI 教练：运动 / 饮食 / 代谢知识</h2>
+      <div class="muted">已内置减脂餐、训练、拉伸、代谢知识库，可结合你当天数据给建议。</div>
+      <textarea id="coachQuestion" placeholder="例如：今天缺口太大怎么办？晚餐吃什么减脂？跑步后要不要拉伸？"></textarea>
+      <div class="actions">
+        <button id="askCoachBtn">问 AI 教练</button>
+        <button class="secondary" id="coachUseTodayBtn">让AI基于今日数据给建议</button>
+      </div>
+      <div class="chip-group">
+        <button class="chip" data-coach-q="给我一个今天可执行的减脂餐方案">减脂餐方案</button>
+        <button class="chip" data-coach-q="给我一个45分钟减脂训练+拉伸安排">训练+拉伸</button>
+        <button class="chip" data-coach-q="我在减脂平台期，怎么提高代谢效率">代谢与平台期</button>
+        <button class="chip" data-coach-q="如何避免肌肉流失">保肌建议</button>
+      </div>
+      <div id="coachAnswer" class="coach-box">AI 教练已就绪。</div>
+    </section>
+
+    <section class="card">
+      <h2>每周总结（近 7 天）</h2>
+      <div class="row">
+        <div>
+          <div class="muted" id="weeklyRangeText">统计范围：-</div>
+          <div class="kpi">
+            <div class="box">
+              <div class="tiny">打卡天数</div>
+              <div class="value" id="weeklyDays">0</div>
+            </div>
+            <div class="box">
+              <div class="tiny">平均缺口</div>
+              <div class="value" id="weeklyAvgDeficit">0</div>
+            </div>
+            <div class="box">
+              <div class="tiny">总缺口</div>
+              <div class="value" id="weeklyTotalDeficit">0</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <button id="refreshWeeklyBtn">刷新周总结</button>
+          <div id="weeklyComment" class="status warn">暂无周数据</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>历史记录查询</h2>
+      <div class="row">
+        <label>
+          开始日期
+          <input class="input" type="date" id="historyStartDate" />
+        </label>
+        <label>
+          结束日期
+          <input class="input" type="date" id="historyEndDate" />
+        </label>
+      </div>
+      <div class="actions" style="margin-top:8px;">
+        <button id="searchHistoryBtn">查询历史记录</button>
+        <button class="secondary" id="last7DaysBtn">近 7 天</button>
+      </div>
+      <div class="table-wrap" id="historyTableWrap"></div>
+      <p class="tiny">点击“载入当天”可以直接切换到该天的完整记录。</p>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "diet_ai_daily_records_v1";
+    const mealNames = [
+      { key: "breakfast", title: "早饭" },
+      { key: "lunch", title: "午饭" },
+      { key: "dinner", title: "晚饭" }
+    ];
+
+    const fallbackMealMap = [
+      { keys: ["rice", "米饭", "炒饭", "盖饭"], kcal: 380, label: "米饭类" },
+      { keys: ["noodle", "面", "面条", "粉"], kcal: 450, label: "面食" },
+      { keys: ["egg", "鸡蛋"], kcal: 80, label: "鸡蛋" },
+      { keys: ["banana", "香蕉"], kcal: 110, label: "香蕉" },
+      { keys: ["apple", "苹果"], kcal: 95, label: "苹果" },
+      { keys: ["bread", "面包", "吐司"], kcal: 180, label: "面包" },
+      { keys: ["milk", "牛奶"], kcal: 130, label: "牛奶" },
+      { keys: ["chicken", "鸡胸", "鸡肉"], kcal: 260, label: "鸡肉" },
+      { keys: ["fish", "鱼"], kcal: 220, label: "鱼类" },
+      { keys: ["beef", "牛肉"], kcal: 320, label: "牛肉" },
+      { keys: ["burger", "汉堡"], kcal: 550, label: "汉堡" },
+      { keys: ["pizza", "披萨"], kcal: 620, label: "披萨" },
+      { keys: ["salad", "沙拉"], kcal: 210, label: "沙拉" },
+      { keys: ["cake", "蛋糕"], kcal: 380, label: "蛋糕甜点" },
+      { keys: ["hotpot", "火锅"], kcal: 700, label: "火锅" }
+    ];
+
+    const metTable = {
+      running: 8,
+      jogging: 7,
+      walking: 3.5,
+      cycling: 7,
+      bike: 7,
+      swim: 8,
+      yoga: 3,
+      stretch: 2.8,
+      lifting: 6,
+      hiit: 9,
+      dance: 6,
+      rope: 10
+    };
+
+    const activityFactor = {
+      sedentary: 30,
+      light: 33,
+      moderate: 36,
+      active: 39,
+      very_active: 42
+    };
+
+    const aiKnowledge = {
+      workout: [
+        "减脂核心：每周150-300分钟中等有氧 + 2-4次抗阻训练。",
+        "抗阻训练优先保肌，建议深蹲、硬拉、推、拉四大动作模式。",
+        "HIIT 建议每周1-2次，每次15-25分钟，避免天天高强度。",
+        "低强度步行（饭后10-20分钟）有助于改善血糖与总消耗。",
+        "减脂期力量训练次数可保持，训练总量略降以保证恢复。",
+        "有氧可放在力量后或分开时段，优先保障力量表现。",
+        "空腹有氧不是必须，关键是总热量缺口与长期执行。",
+        "训练日保持蛋白和碳水，能提升表现并降低暴食风险。",
+        "NEAT（非运动活动）提升很关键：多走路、多站立、少久坐。",
+        "每周至少1天主动恢复：轻松步行、拉伸、睡眠补足。"
+      ],
+      stretching: [
+        "动态热身放在训练前：开合跳、腿摆动、髋关节环绕5-8分钟。",
+        "静态拉伸放在训练后：每个肌群20-45秒，2-3组。",
+        "跑步后重点拉伸小腿、股四头、腘绳肌与髋屈肌。",
+        "久坐人群优先拉伸胸小肌、髂腰肌，激活臀肌与背部。",
+        "拉伸不追求疼痛，保持轻拉感并配合缓慢呼吸。",
+        "睡前10分钟拉伸有助于缓解紧张、提升睡眠质量。"
+      ],
+      meals: [
+        "减脂餐盘：1/2蔬菜 + 1/4优质蛋白 + 1/4主食。",
+        "优质蛋白来源：鸡胸、鱼虾、瘦牛肉、鸡蛋、低脂奶、豆制品。",
+        "主食优先全谷物：燕麦、糙米、全麦面、土豆、玉米。",
+        "每餐蛋白建议25-40g，全天分配更利于保肌和饱腹。",
+        "高体积低热量食物：绿叶菜、菌菇、海带、番茄、黄瓜。",
+        "减少液体热量：含糖饮料、奶茶、酒精会挤占热量预算。",
+        "外卖策略：先选蛋白、再选蔬菜、最后控制主食与酱料。",
+        "夜间饿可以用低脂酸奶+水果或蛋白奶昔替代高糖零食。",
+        "周末可做热量弹性，不建议连续暴食式“欺骗餐”。",
+        "补水建议：每天30-35ml/kg体重，训练日适度增加。"
+      ],
+      metabolism: [
+        "基础代谢并不会短期“坏掉”，但长期过低摄入会降低总消耗。",
+        "热量缺口建议多在300-700kcal，过大更易掉肌肉与反弹。",
+        "蛋白充足、力量训练、睡眠够是保护代谢的三件套。",
+        "压力和睡眠不足会影响食欲激素，增加暴食概率。",
+        "平台期常见原因是活动下降、记录误差和水盐波动。",
+        "体重波动看周均值，不看单日；围度和镜子同样重要。",
+        "减脂后期可使用1-2周维持热量做饮食休息。",
+        "女性周期、盐分、碳水变化会导致短期体重起伏。",
+        "每日步数稳定在7000-12000有助于长期控制体脂。",
+        "恢复期不是偷懒，是让训练刺激真正转化为体型变化。"
+      ]
+    };
+
+    let aiModel = null;
+    let mealState = {};
+    let exerciseImageDataUrl = "";
+
+    function todayString() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function dateOffset(dateStr, offset) {
+      const d = new Date(`${dateStr}T00:00:00`);
+      d.setDate(d.getDate() + offset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function estimateAutoTDEE(weight, level) {
+      const w = Number(weight || 65);
+      const factor = activityFactor[level] || activityFactor.moderate;
+      return Math.round(w * factor);
+    }
+
+    function applyAutoTdee(assignValue = true) {
+      const w = Number(document.getElementById("weightInput").value || 65);
+      const level = document.getElementById("activityLevelInput").value || "moderate";
+      const auto = estimateAutoTDEE(w, level);
+      if (assignValue) document.getElementById("tdeeInput").value = auto;
+      document.getElementById("autoTdeeText").textContent = `已估算：体重 ${w}kg × 系数 ${activityFactor[level]} = ${auto} kcal/天`;
+      if (assignValue) calculateAndRender();
+      return auto;
+    }
+
+    function readStorage() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function writeStorage(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function estimateMealFromText(text) {
+      if (!text || !text.trim()) return { kcal: 0, reason: "未填写" };
+      const directKcal = text.match(/(\d{2,4})\s*(kcal|卡|千卡)/i);
+      if (directKcal) return { kcal: Number(directKcal[1]), reason: "按文本中的热量值" };
+
+      const lower = text.toLowerCase();
+      let total = 0;
+      const hits = [];
+      fallbackMealMap.forEach((item) => {
+        if (item.keys.some((k) => lower.includes(k.toLowerCase()))) {
+          total += item.kcal;
+          hits.push(item.label);
+        }
+      });
+      if (!hits.length) return { kcal: 320, reason: "默认轻食估算" };
+      return { kcal: total, reason: `识别食物：${hits.join("、")}` };
+    }
+
+    async function estimateFromImage(file, mode) {
+      if (!file) return { kcal: 0, tag: "无图片" };
+      if (!aiModel) return { kcal: 0, tag: "模型未加载" };
+      const img = await fileToImage(file);
+      const result = await aiModel.classify(img);
+      const top = (result && result[0] && result[0].className) ? result[0].className.toLowerCase() : "unknown";
+      if (mode === "meal") {
+        const mealCal = mapImageToMealKcal(top);
+        return { kcal: mealCal, tag: `AI识别：${top}` };
+      }
+      return { kcal: 0, tag: `AI识别：${top}` };
+    }
+
+    function mapImageToMealKcal(label) {
+      const mapping = [
+        { keys: ["pizza"], kcal: 620 },
+        { keys: ["burger", "hotdog"], kcal: 560 },
+        { keys: ["sandwich"], kcal: 360 },
+        { keys: ["banana"], kcal: 110 },
+        { keys: ["apple", "orange"], kcal: 95 },
+        { keys: ["broccoli", "salad"], kcal: 180 },
+        { keys: ["egg"], kcal: 80 },
+        { keys: ["steak", "beef"], kcal: 350 },
+        { keys: ["chicken"], kcal: 280 },
+        { keys: ["fish"], kcal: 240 },
+        { keys: ["cake", "donut", "ice cream"], kcal: 390 }
+      ];
+      const hit = mapping.find((m) => m.keys.some((k) => label.includes(k)));
+      return hit ? hit.kcal : 320;
+    }
+
+    function fileToImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function estimateExerciseFromText(text, minutes, weight) {
+      const lower = (text || "").toLowerCase();
+      let met = 5;
+      for (const key in metTable) {
+        if (lower.includes(key) || lower.includes(toChineseActivity(key))) {
+          met = metTable[key];
+          break;
+        }
+      }
+      return Math.round((met * 3.5 * weight / 200) * minutes);
+    }
+
+    function toChineseActivity(key) {
+      const map = {
+        running: "跑步",
+        jogging: "慢跑",
+        walking: "走路",
+        cycling: "骑行",
+        swim: "游泳",
+        yoga: "瑜伽",
+        stretch: "拉伸",
+        lifting: "力量",
+        hiit: "高强度",
+        dance: "舞",
+        rope: "跳绳"
+      };
+      return map[key] || "";
+    }
+
+    function calculateAndRender() {
+      let intake = 0;
+      mealNames.forEach((m) => intake += (mealState[m.key]?.kcal || 0));
+
+      const tdee = Number(document.getElementById("tdeeInput").value || 1900);
+      const weight = Number(document.getElementById("weightInput").value || 65);
+      const mins = Number(document.getElementById("exerciseMinutes").value || 0);
+      const etext = document.getElementById("exerciseText").value || "";
+      const exerciseBurn = estimateExerciseFromText(etext, mins, weight);
+      const deficit = tdee + exerciseBurn - intake;
+
+      document.getElementById("intakeValue").textContent = intake;
+      document.getElementById("exerciseValue").textContent = exerciseBurn;
+      document.getElementById("deficitValue").textContent = deficit;
+
+      const goal = Number(document.getElementById("goalDeficitInput").value || 500);
+      const statusEl = document.getElementById("deficitStatus");
+      if (deficit < 200) {
+        statusEl.className = "status bad";
+        statusEl.textContent = `缺口 ${deficit} kcal：偏小，减脂效率可能较低。建议控制饮食或增加活动。`;
+      } else if (deficit <= 700) {
+        statusEl.className = "status ok";
+        statusEl.textContent = `缺口 ${deficit} kcal：区间较合理，适合稳健减脂（你的目标：${goal} kcal）。`;
+      } else if (deficit <= 1000) {
+        statusEl.className = "status warn";
+        statusEl.textContent = `缺口 ${deficit} kcal：偏大，请关注饥饿感、恢复和睡眠。`;
+      } else {
+        statusEl.className = "status bad";
+        statusEl.textContent = `缺口 ${deficit} kcal：过大，不建议长期维持。`;
+      }
+      return { intake, exerciseBurn, deficit };
+    }
+
+    function getMetricsFromRecord(rec) {
+      if (rec && rec.metrics && typeof rec.metrics.intake === "number") {
+        return rec.metrics;
+      }
+      const intake = mealNames.reduce((sum, m) => sum + (rec?.mealState?.[m.key]?.kcal || 0), 0);
+      const exerciseBurn = estimateExerciseFromText(rec?.exerciseText || "", Number(rec?.exerciseMinutes || 0), Number(rec?.weight || 65));
+      const deficit = Number(rec?.tdee || 1900) + exerciseBurn - intake;
+      return { intake, exerciseBurn, deficit };
+    }
+
+    function collectCoachLines(question) {
+      const q = (question || "").toLowerCase();
+      const keysWorkout = ["运动", "训练", "有氧", "力量", "hiit", "跑步", "walk", "run"];
+      const keysStretch = ["拉伸", "放松", "柔韧", "酸痛"];
+      const keysMeal = ["饮食", "减脂餐", "早餐", "午餐", "晚餐", "吃", "蛋白", "碳水"];
+      const keysMetabolism = ["代谢", "平台", "基础代谢", "反弹", "睡眠", "压力"];
+
+      const lines = [];
+      const include = (set, count) => {
+        for (let i = 0; i < Math.min(count, set.length); i += 1) lines.push(`- ${set[i]}`);
+      };
+
+      if (keysWorkout.some((k) => q.includes(k))) include(aiKnowledge.workout, 6);
+      if (keysStretch.some((k) => q.includes(k))) include(aiKnowledge.stretching, 4);
+      if (keysMeal.some((k) => q.includes(k))) include(aiKnowledge.meals, 6);
+      if (keysMetabolism.some((k) => q.includes(k))) include(aiKnowledge.metabolism, 6);
+
+      if (!lines.length) {
+        include(aiKnowledge.workout, 4);
+        include(aiKnowledge.meals, 4);
+        include(aiKnowledge.metabolism, 4);
+      }
+      return lines;
+    }
+
+    function buildTodayCoachContext() {
+      const metrics = calculateAndRender();
+      const tdee = Number(document.getElementById("tdeeInput").value || 1900);
+      const weight = Number(document.getElementById("weightInput").value || 65);
+      const goal = Number(document.getElementById("goalDeficitInput").value || 500);
+      const mins = Number(document.getElementById("exerciseMinutes").value || 0);
+      return { metrics, tdee, weight, goal, mins };
+    }
+
+    function coachJudgementByDeficit(deficit, goal) {
+      if (deficit < 200) return `你的缺口 ${deficit} kcal，偏小。建议优先增加步数或减少高热量酱料，目标靠近 ${goal} kcal。`;
+      if (deficit <= 700) return `你的缺口 ${deficit} kcal，区间合理，可持续减脂。`;
+      if (deficit <= 1000) return `你的缺口 ${deficit} kcal，偏大。建议加一份优质蛋白和适量主食，保护恢复。`;
+      return `你的缺口 ${deficit} kcal，过大。建议提高摄入并降低训练强度，避免代谢适应过快。`;
+    }
+
+    function answerCoach(question, useTodayData = false) {
+      const q = (question || "").trim();
+      const ask = q || "请基于我当前减脂情况给建议";
+      const lines = collectCoachLines(ask);
+      const ctx = useTodayData ? buildTodayCoachContext() : null;
+      const head = [`问题：${ask}`];
+      if (ctx) {
+        head.push(`今日数据：摄入${ctx.metrics.intake} kcal，运动消耗${ctx.metrics.exerciseBurn} kcal，缺口${ctx.metrics.deficit} kcal，目标缺口${ctx.goal} kcal。`);
+        head.push(`AI判断：${coachJudgementByDeficit(ctx.metrics.deficit, ctx.goal)}`);
+      }
+      const quickPlan = [
+        "今日执行清单：",
+        "1) 每餐先吃蛋白和蔬菜，再吃主食；",
+        "2) 训练后5-10分钟低强度整理活动 + 8分钟拉伸；",
+        "3) 目标步数 8000+；",
+        "4) 今晚保证 7-8 小时睡眠。"
+      ].join("\n");
+      return `${head.join("\n")}\n\n知识库建议：\n${lines.join("\n")}\n\n${quickPlan}`;
+    }
+
+    function loadScript(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    function renderWeeklySummary(anchorDate) {
+      const endDate = anchorDate || todayString();
+      const startDate = dateOffset(endDate, -6);
+      const db = readStorage();
+      const rows = Object.values(db)
+        .filter((rec) => rec.date >= startDate && rec.date <= endDate)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      let totalDeficit = 0;
+      rows.forEach((r) => {
+        totalDeficit += getMetricsFromRecord(r).deficit;
+      });
+      const days = rows.length;
+      const avgDeficit = days ? Math.round(totalDeficit / days) : 0;
+
+      document.getElementById("weeklyRangeText").textContent = `统计范围：${startDate} ~ ${endDate}`;
+      document.getElementById("weeklyDays").textContent = String(days);
+      document.getElementById("weeklyAvgDeficit").textContent = String(avgDeficit);
+      document.getElementById("weeklyTotalDeficit").textContent = String(totalDeficit);
+
+      const c = document.getElementById("weeklyComment");
+      if (!days) {
+        c.className = "status warn";
+        c.textContent = "暂无周数据，先完成每日打卡。";
+        return;
+      }
+      if (avgDeficit < 200) {
+        c.className = "status bad";
+        c.textContent = `近 7 天平均缺口 ${avgDeficit} kcal：偏小，建议增加活动或优化饮食。`;
+      } else if (avgDeficit <= 700) {
+        c.className = "status ok";
+        c.textContent = `近 7 天平均缺口 ${avgDeficit} kcal：总体合理，适合稳健减脂。`;
+      } else if (avgDeficit <= 1000) {
+        c.className = "status warn";
+        c.textContent = `近 7 天平均缺口 ${avgDeficit} kcal：偏大，注意恢复、睡眠与蛋白摄入。`;
+      } else {
+        c.className = "status bad";
+        c.textContent = `近 7 天平均缺口 ${avgDeficit} kcal：过大，不建议长期维持。`;
+      }
+    }
+
+    function renderHistory(startDate, endDate) {
+      const db = readStorage();
+      const rows = Object.values(db)
+        .filter((rec) => rec.date >= startDate && rec.date <= endDate)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const wrap = document.getElementById("historyTableWrap");
+      if (!rows.length) {
+        wrap.innerHTML = `<div class="muted" style="padding:10px;">该时间段暂无记录。</div>`;
+        return;
+      }
+      const html = rows.map((rec) => {
+        const m = getMetricsFromRecord(rec);
+        const dayEval = m.deficit < 200 ? "偏小" : (m.deficit <= 700 ? "合理" : (m.deficit <= 1000 ? "偏大" : "过大"));
+        return `
+          <tr>
+            <td>${rec.date}</td>
+            <td>${m.intake}</td>
+            <td>${m.exerciseBurn}</td>
+            <td>${m.deficit}</td>
+            <td>${dayEval}</td>
+            <td><button class="light" data-load-date="${rec.date}">载入当天</button></td>
+          </tr>
+        `;
+      }).join("");
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>总摄入(kcal)</th>
+              <th>运动消耗(kcal)</th>
+              <th>缺口(kcal)</th>
+              <th>评估</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>${html}</tbody>
+        </table>
+      `;
+      wrap.querySelectorAll("[data-load-date]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const date = btn.getAttribute("data-load-date");
+          const dateEl = document.getElementById("recordDate");
+          dateEl.value = date;
+          loadByDate(date);
+        });
+      });
+    }
+
+    function renderMeals() {
+      const mealGrid = document.getElementById("mealGrid");
+      mealGrid.innerHTML = "";
+      mealNames.forEach((m) => {
+        const box = document.createElement("div");
+        box.className = "meal-item";
+        box.innerHTML = `
+          <h3>${m.title}</h3>
+          <textarea id="${m.key}Text" placeholder="可输入食物名或热量，如：鸡胸肉 200g + 米饭 250 kcal"></textarea>
+          <div class="actions">
+            <button class="light" data-cam-btn="${m.key}">拍照按钮</button>
+            <button class="secondary" data-upload-btn="${m.key}">提供照片按钮</button>
+          </div>
+          <input class="hidden-input" id="${m.key}CameraInput" type="file" accept="image/*" capture="environment" />
+          <input class="hidden-input" id="${m.key}UploadInput" type="file" accept="image/*" />
+          <img id="${m.key}Preview" class="preview" alt="${m.title}图片预览" />
+          <div class="muted" id="${m.key}AiInfo">AI：待识别</div>
+          <div class="muted" id="${m.key}Kcal">估算热量：0 kcal</div>
+        `;
+        mealGrid.appendChild(box);
+      });
+    }
+
+    function bindCommonButtons() {
+      document.querySelectorAll("[data-cam-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-cam-btn");
+          document.getElementById(`${key}CameraInput`).click();
+        });
+      });
+      document.querySelectorAll("[data-upload-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-upload-btn");
+          document.getElementById(`${key}UploadInput`).click();
+        });
+      });
+    }
+
+    async function bindMealInputs() {
+      for (const m of mealNames) {
+        const textEl = document.getElementById(`${m.key}Text`);
+        const camEl = document.getElementById(`${m.key}CameraInput`);
+        const uploadEl = document.getElementById(`${m.key}UploadInput`);
+        const previewEl = document.getElementById(`${m.key}Preview`);
+        const aiEl = document.getElementById(`${m.key}AiInfo`);
+        const kcalEl = document.getElementById(`${m.key}Kcal`);
+
+        const updateByText = () => {
+          const est = estimateMealFromText(textEl.value);
+          mealState[m.key] = {
+            ...(mealState[m.key] || {}),
+            text: textEl.value,
+            textKcal: est.kcal,
+            kcal: Math.max(est.kcal, mealState[m.key]?.imgKcal || 0),
+            textReason: est.reason
+          };
+          aiEl.textContent = `文字分析：${est.reason}`;
+          kcalEl.textContent = `估算热量：${mealState[m.key].kcal} kcal`;
+          calculateAndRender();
+        };
+        textEl.addEventListener("input", updateByText);
+
+        const onFile = async (file) => {
+          if (!file) return;
+          const dataUrl = await fileToDataUrl(file);
+          previewEl.src = dataUrl;
+          previewEl.style.display = "block";
+          const imgEst = await estimateFromImage(file, "meal");
+          mealState[m.key] = {
+            ...(mealState[m.key] || {}),
+            imageData: dataUrl,
+            imgKcal: imgEst.kcal,
+            aiTag: imgEst.tag,
+            kcal: Math.max(mealState[m.key]?.textKcal || 0, imgEst.kcal)
+          };
+          aiEl.textContent = `${imgEst.tag}`;
+          kcalEl.textContent = `估算热量：${mealState[m.key].kcal} kcal`;
+          calculateAndRender();
+        };
+
+        camEl.addEventListener("change", async (e) => onFile(e.target.files[0]));
+        uploadEl.addEventListener("change", async (e) => onFile(e.target.files[0]));
+      }
+    }
+
+    async function bindExerciseInputs() {
+      const textEl = document.getElementById("exerciseText");
+      const minsEl = document.getElementById("exerciseMinutes");
+      const previewEl = document.getElementById("exercisePreview");
+      const aiEl = document.getElementById("exerciseAiText");
+      const camEl = document.getElementById("exerciseCameraInput");
+      const uploadEl = document.getElementById("exerciseUploadInput");
+
+      const recalc = () => {
+        calculateAndRender();
+      };
+      textEl.addEventListener("input", recalc);
+      minsEl.addEventListener("input", recalc);
+
+      const onFile = async (file) => {
+        if (!file) return;
+        exerciseImageDataUrl = await fileToDataUrl(file);
+        previewEl.src = exerciseImageDataUrl;
+        previewEl.style.display = "block";
+        const r = await estimateFromImage(file, "exercise");
+        aiEl.textContent = `运动AI：${r.tag}（可配合文字和时长提升准确度）`;
+      };
+      camEl.addEventListener("change", async (e) => onFile(e.target.files[0]));
+      uploadEl.addEventListener("change", async (e) => onFile(e.target.files[0]));
+    }
+
+    function loadByDate(dateStr) {
+      const db = readStorage();
+      const rec = db[dateStr];
+      if (!rec) {
+        mealState = {};
+        mealNames.forEach((m) => {
+          document.getElementById(`${m.key}Text`).value = "";
+          document.getElementById(`${m.key}AiInfo`).textContent = "AI：待识别";
+          document.getElementById(`${m.key}Kcal`).textContent = "估算热量：0 kcal";
+          const p = document.getElementById(`${m.key}Preview`);
+          p.style.display = "none";
+          p.src = "";
+        });
+        document.getElementById("exerciseText").value = "";
+        document.getElementById("exerciseMinutes").value = 30;
+        document.getElementById("exercisePreview").style.display = "none";
+        document.getElementById("exercisePreview").src = "";
+        document.getElementById("exerciseAiText").textContent = "运动AI：待识别";
+        document.getElementById("activityLevelInput").value = "moderate";
+        applyAutoTdee();
+        calculateAndRender();
+        return;
+      }
+
+      document.getElementById("tdeeInput").value = rec.tdee ?? 1900;
+      document.getElementById("weightInput").value = rec.weight ?? 65;
+      document.getElementById("activityLevelInput").value = rec.activityLevel || "moderate";
+      document.getElementById("goalDeficitInput").value = rec.goalDeficit ?? 500;
+      document.getElementById("exerciseText").value = rec.exerciseText || "";
+      document.getElementById("exerciseMinutes").value = rec.exerciseMinutes ?? 30;
+      exerciseImageDataUrl = rec.exerciseImageData || "";
+      if (exerciseImageDataUrl) {
+        const ep = document.getElementById("exercisePreview");
+        ep.src = exerciseImageDataUrl;
+        ep.style.display = "block";
+      }
+      document.getElementById("exerciseAiText").textContent = rec.exerciseAiText || "运动AI：待识别";
+      applyAutoTdee(false);
+
+      mealState = rec.mealState || {};
+      mealNames.forEach((m) => {
+        const data = mealState[m.key] || {};
+        document.getElementById(`${m.key}Text`).value = data.text || "";
+        document.getElementById(`${m.key}AiInfo`).textContent = data.aiTag || data.textReason ? `AI：${data.aiTag || data.textReason}` : "AI：待识别";
+        document.getElementById(`${m.key}Kcal`).textContent = `估算热量：${data.kcal || 0} kcal`;
+        const p = document.getElementById(`${m.key}Preview`);
+        if (data.imageData) {
+          p.src = data.imageData;
+          p.style.display = "block";
+        } else {
+          p.style.display = "none";
+          p.src = "";
+        }
+      });
+
+      calculateAndRender();
+    }
+
+    function saveCurrent() {
+      const date = document.getElementById("recordDate").value;
+      const metrics = calculateAndRender();
+      const db = readStorage();
+      db[date] = {
+        date,
+        tdee: Number(document.getElementById("tdeeInput").value || 1900),
+        weight: Number(document.getElementById("weightInput").value || 65),
+        activityLevel: document.getElementById("activityLevelInput").value || "moderate",
+        goalDeficit: Number(document.getElementById("goalDeficitInput").value || 500),
+        exerciseText: document.getElementById("exerciseText").value || "",
+        exerciseMinutes: Number(document.getElementById("exerciseMinutes").value || 0),
+        exerciseImageData: exerciseImageDataUrl,
+        exerciseAiText: document.getElementById("exerciseAiText").textContent || "",
+        mealState,
+        metrics
+      };
+      writeStorage(db);
+      const statusEl = document.getElementById("deficitStatus");
+      statusEl.textContent += " 已完成今日打卡并自动按日期保存。";
+      renderWeeklySummary(date);
+      const hs = document.getElementById("historyStartDate").value || dateOffset(date, -6);
+      const he = document.getElementById("historyEndDate").value || date;
+      renderHistory(hs, he);
+    }
+
+    async function bootstrapAI() {
+      try {
+        if (!window.tf) {
+          await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.19.0/dist/tf.min.js");
+        }
+        if (!window.mobilenet) {
+          await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js");
+        }
+        aiModel = window.mobilenet ? await window.mobilenet.load() : null;
+      } catch {
+        aiModel = null;
+      }
+    }
+
+    async function init() {
+      renderMeals();
+      bindCommonButtons();
+      await bootstrapAI();
+      await bindMealInputs();
+      await bindExerciseInputs();
+
+      const dateEl = document.getElementById("recordDate");
+      dateEl.value = todayString();
+      loadByDate(dateEl.value);
+      document.getElementById("historyStartDate").value = dateOffset(dateEl.value, -6);
+      document.getElementById("historyEndDate").value = dateEl.value;
+      renderWeeklySummary(dateEl.value);
+      renderHistory(document.getElementById("historyStartDate").value, document.getElementById("historyEndDate").value);
+
+      dateEl.addEventListener("change", () => {
+        loadByDate(dateEl.value);
+        renderWeeklySummary(dateEl.value);
+      });
+      ["tdeeInput", "weightInput", "goalDeficitInput", "activityLevelInput"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", calculateAndRender);
+      });
+      document.getElementById("weightInput").addEventListener("input", () => applyAutoTdee(false));
+      document.getElementById("activityLevelInput").addEventListener("change", () => applyAutoTdee(false));
+      document.getElementById("autoTdeeBtn").addEventListener("click", applyAutoTdee);
+      document.getElementById("saveAllBtn").addEventListener("click", saveCurrent);
+      document.getElementById("refreshWeeklyBtn").addEventListener("click", () => {
+        renderWeeklySummary(document.getElementById("recordDate").value);
+      });
+      document.getElementById("searchHistoryBtn").addEventListener("click", () => {
+        const start = document.getElementById("historyStartDate").value;
+        const end = document.getElementById("historyEndDate").value;
+        if (!start || !end || start > end) {
+          document.getElementById("historyTableWrap").innerHTML = `<div class="muted" style="padding:10px;">请填写有效的开始/结束日期。</div>`;
+          return;
+        }
+        renderHistory(start, end);
+      });
+      document.getElementById("last7DaysBtn").addEventListener("click", () => {
+        const end = document.getElementById("recordDate").value || todayString();
+        const start = dateOffset(end, -6);
+        document.getElementById("historyStartDate").value = start;
+        document.getElementById("historyEndDate").value = end;
+        renderHistory(start, end);
+      });
+      document.getElementById("askCoachBtn").addEventListener("click", () => {
+        const q = document.getElementById("coachQuestion").value || "";
+        document.getElementById("coachAnswer").textContent = answerCoach(q, false);
+      });
+      document.getElementById("coachUseTodayBtn").addEventListener("click", () => {
+        const q = document.getElementById("coachQuestion").value || "请按我今天数据给出建议";
+        document.getElementById("coachAnswer").textContent = answerCoach(q, true);
+      });
+      document.querySelectorAll("[data-coach-q]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.getAttribute("data-coach-q");
+          document.getElementById("coachQuestion").value = q;
+          document.getElementById("coachAnswer").textContent = answerCoach(q, true);
+        });
+      });
+
+      applyAutoTdee(false);
+      calculateAndRender();
+    }
+    init();
+  </script>
+</body>
+</html>
